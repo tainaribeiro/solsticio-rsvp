@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solstício de Verão 2026</title>
-  <meta name="description" content="Quando o sol brilha e o dia é longo. Confirme sua presença no nosso solstício de verão, 19 de dezembro.">
+  <meta name="description" content="Quando o sol brilha e o dia é longo. Solstício de verão, 19 de dezembro. Conta o que você vai levar pro piquenique.">
   <meta name="theme-color" content="#FFFBF3">
 
   <!-- Prévia ao compartilhar o link (WhatsApp etc.) -->
   <meta property="og:title" content="Solstício de Verão">
-  <meta property="og:description" content="Quando o sol brilha e o dia é longo. 19/12, 15h. Confirme sua presença!">
+  <meta property="og:description" content="Quando o sol brilha e o dia é longo. 19/12, 15h. Conta o que você vai levar pro piquenique!">
   <meta property="og:image" content="logo.png">
   <meta property="og:type" content="website">
 
@@ -42,13 +42,13 @@
         <g transform="translate(100 6) scale(1)"><use href="#star" class="s s7"/></g>
       </svg>
     </div>
-    <p class="hero__cue">confirme sua presença <span aria-hidden="true">↓</span></p>
+    <p class="hero__cue">conta o que vai levar <span aria-hidden="true">↓</span></p>
   </header>
 
   <main>
     <!-- ============ CONVITE ============ -->
     <section class="intro">
-      <p class="script">Venha celebrar</p>
+      <p class="script">venha celebrar</p>
       <p class="intro__text">
         No dia mais longo do ano, o sol demora a ir embora e a gente também.
         Uma tarde que vira noite, entre amigos, comida boa e um pouquinho de magia.
@@ -58,19 +58,19 @@
     <!-- ============ DETALHES ============ -->
     <section class="details" aria-label="Detalhes do evento">
       <article class="detail">
-        <h2 class="detail__label">Quando</h2>
+        <h2 class="detail__label">quando</h2>
         <p class="detail__value">sábado, 19 de dezembro</p>
         <p class="detail__sub">a partir das 15h</p>
       </article>
 
       <article class="detail">
-        <h2 class="detail__label">Onde</h2>
+        <h2 class="detail__label">onde</h2>
         <p class="detail__value" id="event-address">Rua Pastor Tavares, 233</p>
         <p class="detail__sub"><a id="maps-link" href="https://maps.app.goo.gl/brFYHweSXuNozZY56"target="_blank" rel="noopener">abrir no mapa ↗</a></p>
       </article>
 
       <article class="detail">
-        <h2 class="detail__label">Traje</h2>
+        <h2 class="detail__label">traje</h2>
         <p class="detail__value">roupas leves e feéricas</p>
         <p class="detail__sub">tecidos fluidos, flores, brilhos, o que o sol pedir</p>
       </article>
@@ -98,46 +98,33 @@
       </div>
     </section>
 
-    <!-- ============ RSVP ============ -->
-    <section class="rsvp" id="rsvp">
+    <!-- ============ MESA DO PIQUENIQUE ============ -->
+    <section class="rsvp" id="mesa">
       <div class="rsvp__card">
-        <h2 class="rsvp__title">Você vem?</h2>
-        <p class="rsvp__deadline">Confirme até <strong>30 de novembro</strong></p>
+        <h2 class="rsvp__title">o que você vai levar?</h2>
+        <p class="rsvp__deadline">conta pra gente e confere abaixo o que já tem na mesa</p>
 
-        <form id="rsvp-form" novalidate>
+        <form id="dish-form" novalidate>
           <div class="field">
-            <label for="name">Seu nome</label>
+            <label for="name">quem vai levar</label>
             <input id="name" name="name" type="text" autocomplete="name" required
-                   placeholder="Nome e sobrenome" maxlength="80">
-            <p class="field__error" id="name-error" hidden>Escreva seu nome, por favor.</p>
+                   placeholder="Seu nome" maxlength="80">
+            <p class="field__error" id="name-error" hidden>escreva seu nome, por favor.</p>
+            <ul class="companions__list people" id="people-list"></ul>
+            <button type="button" class="btn-ghost" id="add-person">+ adicionar pessoa</button>
           </div>
 
-          <fieldset class="field choice">
-            <legend>sua resposta</legend>
-            <div class="choice__options">
-              <label class="choice__opt">
-                <input type="radio" name="attending" value="sim" required>
-                <span>✦ eu vou</span>
-              </label>
-              <label class="choice__opt">
-                <input type="radio" name="attending" value="nao">
-                <span>não vou poder</span>
-              </label>
-            </div>
-            <p class="field__error" id="attending-error" hidden>Escolha uma das opções.</p>
-          </fieldset>
-
-          <div class="companions" id="companions" hidden>
-            <p class="companions__label">Acompanhantes</p>
-            <p class="companions__hint">Vai levar alguém? adicione o nome de cada pessoa.</p>
-            <ul class="companions__list" id="companions-list"></ul>
-            <button type="button" class="btn-ghost" id="add-companion">+ adicionar acompanhante</button>
+          <div class="field">
+            <label for="dish">o que vai levar</label>
+            <input id="dish" name="dish" type="text" required
+                   placeholder="Ex.: torta de frango" maxlength="100">
+            <p class="field__error" id="dish-error" hidden>conta o que você vai levar.</p>
           </div>
 
           <!-- campo anti-robô: fica invisível para pessoas -->
           <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-          <button type="submit" class="btn" id="submit-btn">Enviar resposta</button>
+          <button type="submit" class="btn" id="submit-btn">colocar na mesa</button>
           <p class="form__error" id="form-error" role="alert" hidden></p>
         </form>
 
@@ -145,9 +132,29 @@
           <div class="thanks__sun" aria-hidden="true"></div>
           <h2 class="thanks__title" id="thanks-title"></h2>
           <p class="thanks__text" id="thanks-text"></p>
-          <button type="button" class="btn-ghost" id="again">Enviar outra resposta</button>
+          <button type="button" class="btn-ghost" id="again">adicionar mais alguma coisa</button>
         </div>
       </div>
+
+      <div class="table">
+        <p class="script">na mesa até agora</p>
+        <p class="table__status" id="table-status">carregando…</p>
+        <ul class="table__list" id="table-list"></ul>
+      </div>
+    </section>
+    <!-- ============ PLAYLIST ============ -->
+    <section class="playlist" aria-label="Playlist da festa">
+      <p class="script">e a trilha sonora</p>
+      <h2 class="playlist__title">bota uma música na playlist</h2>
+      <p class="playlist__sub">o que não pode faltar pra você no dia mais longo do ano?</p>
+      <a class="btn playlist__btn" target="_blank" rel="noopener"
+         href="https://open.spotify.com/playlist/0BhRoVIx1770lmvV8YStpe?si=08472df78aa448e3&pt=aa5867121417524e804cd6fcbead5c43">
+        adicionar músicas no Spotify ↗
+      </a>
+      <iframe class="playlist__embed" title="Playlist do Solstício no Spotify"
+              src="https://open.spotify.com/embed/playlist/0BhRoVIx1770lmvV8YStpe?theme=0"
+              height="352" loading="lazy" frameborder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
     </section>
   </main>
 

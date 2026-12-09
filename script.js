@@ -2,149 +2,163 @@
    CONFIGURAÇÃO: edite só esta parte
    ========================================================= */
 const CONFIG = {
-  // Cole aqui a URL do App Script (passo a passo no README.md)
+  // URL do Apps Script (passo a passo no README.md)
   scriptUrl: "https://script.google.com/macros/s/AKfycbzeiN9U-D-_c5fQ8Zox9j7Ys8uCpb7XawsUFZeBFtZ8EZxpWk0mCiFtt9uQpl59pRmMrw/exec",
 
   // Link do botão "abrir no mapa"
   mapsUrl: "https://maps.app.goo.gl/brFYHweSXuNozZY56",
-
-  // Máximo de acompanhantes por resposta
-  maxCompanions: 10,
 };
 
 /* ========================================================= */
 
 const $ = (sel) => document.querySelector(sel);
 
-const form = $("#rsvp-form");
+const form = $("#dish-form");
 const nameInput = $("#name");
-const companionsBox = $("#companions");
-const companionsList = $("#companions-list");
-const addBtn = $("#add-companion");
+const dishInput = $("#dish");
 const submitBtn = $("#submit-btn");
 const formError = $("#form-error");
 const thanks = $("#thanks");
+const list = $("#table-list");
+const tableStatus = $("#table-status");
 
-// link do mapa
+const TEST_MODE = CONFIG.scriptUrl.startsWith("COLE_AQUI");
+let items = []; // [{ nome, prato }]
+
 $("#maps-link").href = CONFIG.mapsUrl;
 
-/* ---------- acompanhantes ---------- */
-function addCompanion(value = "") {
-  const count = companionsList.children.length;
-  if (count >= CONFIG.maxCompanions) return;
+const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/[,;|]/g, " ").replace(/\s+/g, " ").trim();
+const cleanDish = (s) => s.trim().replace(/\s+/g, " ");
 
+/* ---------- várias pessoas levando o mesmo prato ---------- */
+const peopleList = $("#people-list");
+const addPersonBtn = $("#add-person");
+const MAX_PEOPLE = 10;
+
+function addPerson() {
+  if (peopleList.children.length >= MAX_PEOPLE - 1) return;
   const li = document.createElement("li");
   li.className = "companion";
-  const n = count + 1;
   li.innerHTML = `
-    <input type="text" maxlength="80" placeholder="Nome do acompanhante" aria-label="Nome do acompanhante ${n}">
-    <button type="button" class="companion__remove" aria-label="Remover acompanhante">×</button>
+    <input type="text" maxlength="80" placeholder="Nome de quem vai junto" aria-label="Nome da pessoa ${peopleList.children.length + 2}">
+    <button type="button" class="companion__remove" aria-label="Remover pessoa">×</button>
   `;
-  const input = li.querySelector("input");
-  input.value = value;
-  li.querySelector("button").addEventListener("click", () => {
-    li.remove();
-    updateAddBtn();
-  });
-  companionsList.appendChild(li);
-  input.focus();
-  updateAddBtn();
+  li.querySelector("button").addEventListener("click", () => { li.remove(); updateAddPerson(); });
+  peopleList.appendChild(li);
+  li.querySelector("input").focus();
+  updateAddPerson();
+}
+function updateAddPerson() {
+  addPersonBtn.hidden = peopleList.children.length >= MAX_PEOPLE - 1;
+}
+addPersonBtn.addEventListener("click", addPerson);
+
+function getPeople() {
+  const names = [nameInput.value, ...[...peopleList.querySelectorAll("input")].map((i) => i.value)]
+    .map(clean)
+    .filter((n) => n.length >= 2);
+  return [...new Set(names)];
 }
 
-function updateAddBtn() {
-  addBtn.hidden = companionsList.children.length >= CONFIG.maxCompanions;
-}
-
-addBtn.addEventListener("click", () => addCompanion());
-
-/* ---------- vou / não vou ---------- */
-form.addEventListener("change", (e) => {
-  if (e.target.name === "attending") {
-    companionsBox.hidden = e.target.value !== "sim";
-    $("#attending-error").hidden = true;
+/* ---------- lista da mesa ---------- */
+function render() {
+  list.innerHTML = "";
+  if (!items.length) {
+    tableStatus.textContent = "a mesa ainda está vazia. seja a primeira pessoa!";
+    tableStatus.hidden = false;
+    return;
   }
-});
+  tableStatus.hidden = true;
+  items.forEach((it) => {
+    const li = document.createElement("li");
+    li.className = "dish";
+    const dish = document.createElement("span");
+    dish.className = "dish__name";
+    dish.textContent = it.prato;
+    const who = document.createElement("span");
+    who.className = "dish__who";
+    who.textContent = it.nome;
+    li.append(dish, who);
+    list.appendChild(li);
+  });
+}
 
-nameInput.addEventListener("input", () => {
-  nameInput.removeAttribute("aria-invalid");
-  $("#name-error").hidden = true;
-});
+async function loadTable() {
+  if (TEST_MODE) { render(); return; }
+  try {
+    const res = await fetch(CONFIG.scriptUrl + "?acao=pratos&t=" + Date.now());
+    const data = await res.json();
+    if (!Array.isArray(data.pratos)) throw new Error("resposta inesperada");
+    items = data.pratos;
+    render();
+  } catch (err) {
+    console.error(err);
+    if (!items.length) {
+      tableStatus.textContent = "não deu pra carregar a lista agora. tente recarregar a página.";
+      tableStatus.hidden = false;
+    }
+  }
+}
 
-/* ---------- envio ---------- */
+/* ---------- formulário ---------- */
+[nameInput, dishInput].forEach((input) =>
+  input.addEventListener("input", () => {
+    input.removeAttribute("aria-invalid");
+    $("#" + input.id + "-error").hidden = true;
+  })
+);
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   formError.hidden = true;
 
-  const name = nameInput.value.trim().replace(/\s+/g, " ");
-  const attending = form.querySelector('input[name="attending"]:checked')?.value;
-  let ok = true;
+  const pessoas = getPeople();
+  const nome = pessoas.join(", ");
+  const prato = cleanDish(dishInput.value);
+  let firstBad = null;
 
-  if (name.length < 2) {
+  if (clean(nameInput.value).length < 2) {
     nameInput.setAttribute("aria-invalid", "true");
     $("#name-error").hidden = false;
-    ok = false;
+    firstBad = nameInput;
   }
-  if (!attending) {
-    $("#attending-error").hidden = false;
-    ok = false;
+  if (prato.length < 2) {
+    dishInput.setAttribute("aria-invalid", "true");
+    $("#dish-error").hidden = false;
+    firstBad = firstBad || dishInput;
   }
-  if (!ok) {
-    (name.length < 2 ? nameInput : form.querySelector('input[name="attending"]')).focus();
-    return;
-  }
+  if (firstBad) { firstBad.focus(); return; }
 
-  const companions =
-    attending === "sim"
-      ? [...companionsList.querySelectorAll("input")]
-          .map((i) => i.value.trim().replace(/\s+/g, " "))
-          .filter(Boolean)
-      : [];
-
-  const body = new URLSearchParams({
-    nome: name,
-    resposta: attending === "sim" ? "Vou" : "Não vou",
-    acompanhantes: companions.join(" | "),
-    website: form.website.value, // anti-robô
-  });
+  const body = new URLSearchParams({ nome, pessoas: pessoas.join(" | "), prato, website: form.website.value });
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "Enviando…";
+  submitBtn.textContent = "enviando…";
 
   try {
-    if (CONFIG.scriptUrl.startsWith("COLE_AQUI")) {
-      // modo de teste: ainda sem planilha conectada
-      console.info("[RSVP] Modo de teste. Dados que seriam enviados:", Object.fromEntries(body));
-      await new Promise((r) => setTimeout(r, 700));
+    if (TEST_MODE) {
+      console.info("[mesa] Modo de teste. Dados que seriam enviados:", Object.fromEntries(body));
+      await new Promise((r) => setTimeout(r, 600));
     } else {
       await fetch(CONFIG.scriptUrl, { method: "POST", mode: "no-cors", body });
     }
-    showThanks(name, attending === "sim", companions.length);
+    // mostra na hora, sem esperar a planilha
+    items.push({ nome, prato });
+    render();
+    showThanks(nome, prato);
+    setTimeout(loadTable, 2500); // confirma com a planilha
   } catch (err) {
     console.error(err);
-    formError.textContent =
-      "Ops, não conseguimos enviar. Verifique sua conexão e tente de novo.";
+    formError.textContent = "ops, não conseguimos enviar. verifique sua conexão e tente de novo.";
     formError.hidden = false;
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Enviar resposta";
+    submitBtn.textContent = "colocar na mesa";
   }
 });
 
-function showThanks(name, going, nCompanions) {
-  const first = name.split(" ")[0];
-  if (going) {
-    $("#thanks-title").textContent = `Que alegria, ${first}!`;
-    $("#thanks-text").textContent =
-      nCompanions > 0
-        ? `Sua presença e a de mais ${nCompanions} ${nCompanions === 1 ? "pessoa" : "pessoas"} está confirmada. Nos vemos sob o sol do dia 19.`
-        : "Sua presença está confirmada. Nos vemos sob o sol do dia 19.";
-    $(".thanks__sun").style.display = "";
-  } else {
-    $("#thanks-title").textContent = `Que pena, ${first}.`;
-    $("#thanks-text").textContent =
-      "Obrigada por avisar. Vamos sentir sua falta, e fica o convite para o próximo solstício.";
-    $(".thanks__sun").style.display = "none";
-  }
+function showThanks(nome, prato) {
+  $("#thanks-title").textContent = `oba, ${nome.split(/[ ,]/)[0]}!`;
+  $("#thanks-text").textContent = `${prato} já está na mesa. nos vemos sob o sol do dia 19.`;
   form.hidden = true;
   $(".rsvp__deadline").hidden = true;
   $(".rsvp__title").hidden = true;
@@ -153,13 +167,12 @@ function showThanks(name, going, nCompanions) {
 }
 
 $("#again").addEventListener("click", () => {
-  form.reset();
-  companionsList.innerHTML = "";
-  companionsBox.hidden = true;
-  updateAddBtn();
+  dishInput.value = ""; // mantém os nomes, caso levem mais de uma coisa
   thanks.hidden = true;
   form.hidden = false;
   $(".rsvp__deadline").hidden = false;
   $(".rsvp__title").hidden = false;
-  nameInput.focus();
+  dishInput.focus();
 });
+
+loadTable();
