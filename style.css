@@ -410,7 +410,7 @@ input[aria-invalid="true"] { border-color: var(--red); }
 /* ---------- PLAYLIST ---------- */
 .playlist { text-align: center; padding: 64px 0 8px; }
 .playlist__title {
-  margin: 0;
+  margin: 0 0 24px;
   font-family: var(--f-display);
   font-weight: 400;
   font-size: clamp(1.8rem, 6vw, 2.4rem);
